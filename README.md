@@ -66,7 +66,9 @@ It is good practice to run it just before pushing to GitHub.
 
 To provide a high number of declarations (20,000) in the system, run:
 ```bash
-sbt test:run testdata.SeedMongo
+
+sbt "Test/runMain testdata.SeedMongo"
+
 ```
 The output of the program will look like this:
 ```

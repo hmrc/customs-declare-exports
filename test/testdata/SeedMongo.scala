@@ -16,8 +16,10 @@
 
 package testdata
 
+import org.mongodb.scala.Document
 import org.mongodb.scala.model.InsertOneModel
 import org.mongodb.scala.{MongoClient, MongoCollection}
+import play.api.libs.json.Json
 import uk.gov.hmrc.exports.models.declaration.DeclarationStatus.{COMPLETE, DRAFT}
 import uk.gov.hmrc.exports.models.declaration._
 import uk.gov.hmrc.exports.util.{ExportsDeclarationBuilder, ExportsItemBuilder}
@@ -77,15 +79,24 @@ object SeedMongo extends ExportsDeclarationBuilder with ExportsItemBuilder {
 
   def randomStatus: DeclarationStatus.Value = if (random.nextDouble() > 0.1) COMPLETE else DRAFT
 
-  def job(collection: MongoCollection[ExportsDeclaration]): Unit =
+  def toDocument(decl: ExportsDeclaration): Document =
+    Document(Json.toJson(decl)(ExportsDeclaration.Mongo.format).toString())
+
+  def job(collection: MongoCollection[Document]): Unit =
     (1 to Math.ceil((target / batchSize).toDouble).toInt).foreach { batchNumber =>
       val declarations = (1 to batchSize).map { _ =>
         InsertOneModel(
-          declaration
-            .copy(id = UUID.randomUUID.toString, eori = generateEori, declarationMeta = declaration.declarationMeta.copy(status = randomStatus))
+          toDocument(
+            declaration
+              .copy(id = UUID.randomUUID.toString, eori = generateEori, declarationMeta = declaration.declarationMeta.copy(status = randomStatus))
+          )
         )
       }.toList
-      Await.ready(collection.bulkWrite(declarations).toFuture(), Duration.Inf)
+      try
+        Await.ready(collection.bulkWrite(declarations).toFuture(), Duration.Inf)
+      catch {
+        case e: Exception => e.printStackTrace()
+      }
       print(s"Inserted ${batchSize * batchNumber} out of ${target} declarations\n")
     }
 
@@ -93,7 +104,7 @@ object SeedMongo extends ExportsDeclarationBuilder with ExportsItemBuilder {
     val mongoClient = MongoClient()
     val collection = mongoClient
       .getDatabase("customs-declare-exports")
-      .getCollection[ExportsDeclaration]("declarations")
+      .getCollection("declarations")
 
     job(collection)
     mongoClient.close

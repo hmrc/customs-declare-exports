@@ -22,6 +22,7 @@ import testdata.ExportsTestData.mrn
 import testdata.notifications.ExampleXmlAndNotificationDetailsPair.*
 import uk.gov.hmrc.exports.base.UnitSpec
 import uk.gov.hmrc.exports.models.declaration.notifications.NotificationDetails
+import uk.gov.hmrc.exports.models.declaration.submissions.SubmissionStatus
 import uk.gov.hmrc.exports.models.{Pointer, PointerSection, PointerSectionType}
 import uk.gov.hmrc.exports.services.mapping.WcoToExportsMappingHelper
 import org.mockito.Mockito.when
@@ -35,7 +36,13 @@ class NotificationParserSpec extends UnitSpec with BeforeAndAfterEach with Mocki
 
   private val wcoToExportsPointerMappings = mock[WcoToExportsMappingHelper]
 
-  private val notificationParser = new NotificationParser(wcoToExportsPointerMappings)
+  private def notificationParserWith(seizedAndDestroyedEnabled: Boolean): NotificationParser = {
+    val appConfig = mock[AppConfig]
+    when(appConfig.isSeizedAndDestroyedEnabled).thenReturn(seizedAndDestroyedEnabled)
+    new NotificationParser(wcoToExportsPointerMappings, appConfig)
+  }
+
+  private val notificationParser = notificationParserWith(seizedAndDestroyedEnabled = false)
 
   private def compareNotificationSequences(actual: Seq[NotificationDetails], expected: Seq[NotificationDetails]): Unit = {
     actual.size mustBe expected.size
@@ -169,6 +176,52 @@ class NotificationParserSpec extends UnitSpec with BeforeAndAfterEach with Mocki
         val result = notificationParser.parse(testNotification.asXml)
 
         compareNotificationSequences(result, testNotification.asDomainModel)
+      }
+    }
+
+    "provided with notification containing DMSSEZ status (function code 19)" should {
+
+      "parse the Goods Seized Notification" when {
+        "the seizedAndDestroyed feature is enabled" in {
+          val testNotification = exampleSeizedOrDestroyedNotification(mrn, "19", SubmissionStatus.GOODS_SEIZED)
+
+          val result = notificationParserWith(seizedAndDestroyedEnabled = true).parse(testNotification.asXml)
+
+          compareNotificationSequences(result, testNotification.asDomainModel)
+        }
+      }
+
+      "parse the notification with UNKNOWN status" when {
+        "the seizedAndDestroyed feature is disabled" in {
+          val testNotification = exampleSeizedOrDestroyedNotification(mrn, "19", SubmissionStatus.UNKNOWN)
+
+          val result = notificationParserWith(seizedAndDestroyedEnabled = false).parse(testNotification.asXml)
+
+          compareNotificationSequences(result, testNotification.asDomainModel)
+        }
+      }
+    }
+
+    "provided with notification containing DMSDTY status (function code 20)" should {
+
+      "parse the Goods Destroyed Notification" when {
+        "the seizedAndDestroyed feature is enabled" in {
+          val testNotification = exampleSeizedOrDestroyedNotification(mrn, "20", SubmissionStatus.GOODS_DESTROYED)
+
+          val result = notificationParserWith(seizedAndDestroyedEnabled = true).parse(testNotification.asXml)
+
+          compareNotificationSequences(result, testNotification.asDomainModel)
+        }
+      }
+
+      "parse the notification with UNKNOWN status" when {
+        "the seizedAndDestroyed feature is disabled" in {
+          val testNotification = exampleSeizedOrDestroyedNotification(mrn, "20", SubmissionStatus.UNKNOWN)
+
+          val result = notificationParserWith(seizedAndDestroyedEnabled = false).parse(testNotification.asXml)
+
+          compareNotificationSequences(result, testNotification.asDomainModel)
+        }
       }
     }
 

@@ -272,6 +272,51 @@ object ExampleXmlAndNotificationDetailsPair {
     )
   )
 
+  def exampleSeizedOrDestroyedNotification(
+    mrn: String,
+    functionCode: String,
+    expectedStatus: SubmissionStatus.SubmissionStatus,
+    dateTime: String = TimeUtils.now().format(formatter304)
+  ): ExampleXmlAndNotificationDetailsPair = ExampleXmlAndNotificationDetailsPair(
+    asXml = <MetaData xmlns="urn:wco:datamodel:WCO:DocumentMetaData-DMS:2">
+      <WCODataModelVersionCode>3.6</WCODataModelVersionCode>
+      <WCOTypeName>RES</WCOTypeName>
+      <ResponsibleCountryCode/>
+      <ResponsibleAgencyName/>
+      <AgencyAssignedCustomizationCode/>
+      <AgencyAssignedCustomizationVersionCode/>
+      <Response>
+        <FunctionCode>{functionCode}</FunctionCode>
+        <FunctionalReferenceID>8e5056626ea64d26a07dfda6dc7c92e8</FunctionalReferenceID>
+        <IssueDateTime>
+          <DateTimeString formatCode="304">{dateTime}</DateTimeString>
+        </IssueDateTime>
+        <AdditionalInformation>
+          <StatementCode>A2</StatementCode>
+          <StatementDescription>The motivation for the customs position</StatementDescription>
+          <StatementTypeCode>AFB</StatementTypeCode>
+        </AdditionalInformation>
+        <Declaration>
+          <CancellationDateTime>
+            <DateTimeString formatCode="304">{dateTime}</DateTimeString>
+          </CancellationDateTime>
+          <FunctionalReferenceID>7812807F8E5H0IXL2</FunctionalReferenceID>
+          <ID>{mrn}</ID>
+          <VersionID>1</VersionID>
+        </Declaration>
+      </Response>
+    </MetaData>,
+    asDomainModel = Seq(
+      NotificationDetails(
+        mrn = mrn,
+        dateTimeIssued = ZonedDateTime.parse(dateTime, formatter304),
+        status = expectedStatus,
+        version = Some(1),
+        errors = Seq.empty
+      )
+    )
+  )
+
   def exampleEmptyNotification(mrn: String): ExampleXmlAndNotificationDetailsPair =
     ExampleXmlAndNotificationDetailsPair(
       asXml = <MetaData xmlns="urn:wco:datamodel:WCO:DocumentMetaData-DMS:2">
