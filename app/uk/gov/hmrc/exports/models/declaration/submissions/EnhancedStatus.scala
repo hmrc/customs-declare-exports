@@ -29,7 +29,7 @@ object EnhancedStatus extends Enumeration {
   val ADDITIONAL_DOCUMENTS_REQUIRED, AMENDED, AWAITING_EXIT_RESULTS, CANCELLED, CLEARED, CUSTOMS_POSITION_DENIED, CUSTOMS_POSITION_GRANTED,
     DECLARATION_HANDLED_EXTERNALLY, ERRORS, EXPIRED_NO_ARRIVAL, EXPIRED_NO_DEPARTURE, GOODS_ARRIVED, GOODS_ARRIVED_MESSAGE, GOODS_HAVE_EXITED,
     QUERY_NOTIFICATION_MESSAGE, RECEIVED, RELEASED, UNDERGOING_PHYSICAL_CHECK, WITHDRAWN, PENDING, REQUESTED_CANCELLATION, ON_HOLD, DETAINED,
-    UNKNOWN = Value
+    GOODS_SEIZED, GOODS_DESTROYED, UNKNOWN = Value
 
   lazy val actionRequiredStatuses = Set(ADDITIONAL_DOCUMENTS_REQUIRED, QUERY_NOTIFICATION_MESSAGE, ON_HOLD)
 
@@ -37,7 +37,9 @@ object EnhancedStatus extends Enumeration {
 
   lazy val rejectedStatuses = Set(ERRORS)
 
-  lazy val submittedStatuses = values &~ rejectedStatuses &~ cancelledStatuses &~ actionRequiredStatuses
+  lazy val seizedOrDestroyedStatuses = Set(GOODS_SEIZED, GOODS_DESTROYED)
+
+  lazy val submittedStatuses = values &~ rejectedStatuses &~ cancelledStatuses &~ actionRequiredStatuses &~ seizedOrDestroyedStatuses
 
   private val mappingForACCEPTED = (notificationSummaries: Seq[NotificationSummary]) =>
     if (notificationSummaries.exists(_.enhancedStatus == RECEIVED)) GOODS_ARRIVED_MESSAGE else GOODS_ARRIVED
@@ -80,6 +82,8 @@ object EnhancedStatus extends Enumeration {
       case SubmissionStatus.REQUESTED_CANCELLATION          => REQUESTED_CANCELLATION
       case SubmissionStatus.UNDERGOING_PHYSICAL_CHECK       => UNDERGOING_PHYSICAL_CHECK
       case SubmissionStatus.DETAINED                        => DETAINED
+      case SubmissionStatus.GOODS_SEIZED                    => GOODS_SEIZED
+      case SubmissionStatus.GOODS_DESTROYED                 => GOODS_DESTROYED
       case _                                                => UNKNOWN
     }
   // scalastyle:on
@@ -89,20 +93,23 @@ object EnhancedStatus extends Enumeration {
   lazy val actionRequiredStatuses_text = actionRequiredStatuses.map(_.toString)
   lazy val cancelledStatuses_text = cancelledStatuses.map(_.toString)
   lazy val rejectedStatuses_text = rejectedStatuses.map(_.toString)
+  lazy val seizedOrDestroyedStatuses_text = seizedOrDestroyedStatuses.map(_.toString)
   lazy val submittedStatuses_text = submittedStatuses.map(_.toString)
 
   def fromStatusGroup(group: StatusGroup): Set[String] =
     group match {
-      case ActionRequiredStatuses => actionRequiredStatuses_text
-      case CancelledStatuses      => cancelledStatuses_text
-      case RejectedStatuses       => rejectedStatuses_text
-      case _                      => submittedStatuses_text
+      case ActionRequiredStatuses    => actionRequiredStatuses_text
+      case CancelledStatuses         => cancelledStatuses_text
+      case RejectedStatuses          => rejectedStatuses_text
+      case SeizedOrDestroyedStatuses => seizedOrDestroyedStatuses_text
+      case _                         => submittedStatuses_text
     }
 
   def toStatusGroup(status: EnhancedStatus): StatusGroup =
     if (actionRequiredStatuses.contains(status)) ActionRequiredStatuses
     else if (cancelledStatuses.contains(status)) CancelledStatuses
     else if (rejectedStatuses.contains(status)) RejectedStatuses
+    else if (seizedOrDestroyedStatuses.contains(status)) SeizedOrDestroyedStatuses
     else SubmittedStatuses
 }
 
@@ -114,14 +121,16 @@ object StatusGroup extends Enumeration {
   val CancelledStatuses = Value("cancelled")
   val RejectedStatuses = Value("rejected")
   val SubmittedStatuses = Value("submitted")
+  val SeizedOrDestroyedStatuses = Value("seized")
 
   import uk.gov.hmrc.exports.models.declaration.submissions.EnhancedStatus._
 
   def toEnhancedStatus(group: StatusGroup): Set[EnhancedStatus] =
     group match {
-      case ActionRequiredStatuses => actionRequiredStatuses
-      case CancelledStatuses      => cancelledStatuses
-      case RejectedStatuses       => rejectedStatuses
-      case _                      => submittedStatuses
+      case ActionRequiredStatuses    => actionRequiredStatuses
+      case CancelledStatuses         => cancelledStatuses
+      case RejectedStatuses          => rejectedStatuses
+      case SeizedOrDestroyedStatuses => seizedOrDestroyedStatuses
+      case _                         => submittedStatuses
     }
 }
