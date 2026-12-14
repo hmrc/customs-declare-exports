@@ -3,7 +3,7 @@ import sbt._
 object Dependencies {
 
   private val bootstrapPlayVersion = "10.10.0"
-  private val hmrcMongoVersion = "2.13.0"
+  private val hmrcMongoVersion = "2.14.0"
   private val flexmark = "flexmark-all"
 
   private val compile = List(
