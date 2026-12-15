@@ -24,6 +24,7 @@ import org.mockito.ArgumentMatchers._
 import testdata.ExportsTestData.actionId
 import testdata.notifications.NotificationTestData.notification
 import uk.gov.hmrc.exports.base.UnitSpec
+import uk.gov.hmrc.exports.config.AppConfig
 import uk.gov.hmrc.exports.models.declaration.submissions.SubmissionStatus
 import uk.gov.hmrc.exports.models.emails.SendEmailDetails
 import uk.gov.hmrc.exports.repositories.{ParsedNotificationRepository, SendEmailWorkItemRepository}
@@ -39,16 +40,18 @@ class SendEmailForDmsDocActionSpec extends UnitSpec {
 
   private val notificationRepository = mock[ParsedNotificationRepository]
   private val sendEmailWorkItemRepository = mock[SendEmailWorkItemRepository]
+  private val appConfig = mock[AppConfig]
 
-  private val sendEmailForDmsDocAction = new SendEmailForDmsNotificationsAction(notificationRepository, sendEmailWorkItemRepository)
+  private val sendEmailForDmsDocAction = new SendEmailForDmsNotificationsAction(notificationRepository, sendEmailWorkItemRepository, appConfig)
 
   override def beforeEach(): Unit = {
     super.beforeEach()
-    reset(notificationRepository, sendEmailWorkItemRepository)
+    reset(notificationRepository, sendEmailWorkItemRepository, appConfig)
+    when(appConfig.isSeizedAndDestroyedEnabled).thenReturn(false)
   }
 
   override def afterEach(): Unit = {
-    reset(notificationRepository, sendEmailWorkItemRepository)
+    reset(notificationRepository, sendEmailWorkItemRepository, appConfig)
     super.afterEach()
   }
 
@@ -136,6 +139,49 @@ class SendEmailForDmsDocActionSpec extends UnitSpec {
         sendEmailForDmsDocAction.execute(testActionId).futureValue
 
         verifyNoInteractions(sendEmailWorkItemRepository)
+      }
+    }
+
+    List(SubmissionStatus.GOODS_SEIZED, SubmissionStatus.GOODS_DESTROYED).foreach { seizedOrDestroyed =>
+      s"NotificationRepository returns Notification with status $seizedOrDestroyed" when {
+
+        val testNotification = notification.copy(details = notification.details.copy(status = seizedOrDestroyed))
+        val testSendEmailDetails =
+          SendEmailDetails(notificationId = testNotification._id, mrn = testNotification.details.mrn, actionId = testNotification.actionId)
+
+        val testWorkItem = WorkItem(
+          id = ObjectId.get,
+          receivedAt = instant(),
+          updatedAt = instant(),
+          availableAt = instant(),
+          status = ToDo,
+          failureCount = 0,
+          item = testSendEmailDetails
+        )
+
+        "the 'seizedAndDestroyed' feature is enabled" should {
+          "call SendEmailWorkItemRepository" in {
+            when(appConfig.isSeizedAndDestroyedEnabled).thenReturn(true)
+            when(notificationRepository.findAll(any[String], any[String])).thenReturn(Future.successful(Seq(testNotification)))
+            val status = any[SendEmailDetails => ProcessingStatus]
+            when(sendEmailWorkItemRepository.pushNew(any[SendEmailDetails], any[Instant], status))
+              .thenReturn(Future.successful(testWorkItem))
+
+            sendEmailForDmsDocAction.execute(testNotification.actionId).futureValue
+
+            verify(sendEmailWorkItemRepository).pushNew(eqTo(testSendEmailDetails), any[Instant], eqTo(status))
+          }
+        }
+
+        "the 'seizedAndDestroyed' feature is disabled" should {
+          "not call SendEmailWorkItemRepository" in {
+            when(notificationRepository.findAll(any[String], any[String])).thenReturn(Future.successful(Seq(testNotification)))
+
+            sendEmailForDmsDocAction.execute(testNotification.actionId).futureValue
+
+            verifyNoInteractions(sendEmailWorkItemRepository)
+          }
+        }
       }
     }
 

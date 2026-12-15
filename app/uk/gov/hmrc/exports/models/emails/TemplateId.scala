@@ -25,4 +25,5 @@ object TemplateId {
 
   case object DMSDOC_NOTIFICATION extends TemplateId("dmsdoc_notification")
   case object DMSDET_NOTIFICATION extends TemplateId("dmsdet_notification")
+  case object SEZDTY_NOTIFICATION extends TemplateId("sezdty_notification")
 }

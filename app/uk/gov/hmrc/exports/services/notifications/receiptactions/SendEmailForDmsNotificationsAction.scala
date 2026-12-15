@@ -16,7 +16,8 @@
 
 package uk.gov.hmrc.exports.services.notifications.receiptactions
 
-import uk.gov.hmrc.exports.models.declaration.submissions.SubmissionStatus.{ADDITIONAL_DOCUMENTS_REQUIRED, DETAINED}
+import uk.gov.hmrc.exports.config.AppConfig
+import uk.gov.hmrc.exports.models.declaration.submissions.SubmissionStatus.{ADDITIONAL_DOCUMENTS_REQUIRED, DETAINED, GOODS_DESTROYED, GOODS_SEIZED}
 import uk.gov.hmrc.exports.models.emails.SendEmailDetails
 import uk.gov.hmrc.exports.repositories.{ParsedNotificationRepository, SendEmailWorkItemRepository}
 
@@ -26,10 +27,16 @@ import scala.concurrent.{ExecutionContext, Future}
 @Singleton
 class SendEmailForDmsNotificationsAction @Inject() (
   notificationRepository: ParsedNotificationRepository,
-  sendEmailWorkItemRepository: SendEmailWorkItemRepository
+  sendEmailWorkItemRepository: SendEmailWorkItemRepository,
+  appConfig: AppConfig
 )(implicit ec: ExecutionContext) {
 
-  private val validDmsNotificationStates = Set(ADDITIONAL_DOCUMENTS_REQUIRED, DETAINED)
+  private val dmsNotificationStates = Set(ADDITIONAL_DOCUMENTS_REQUIRED, DETAINED)
+
+  private val seizedAndDestroyedStates = Set(GOODS_SEIZED, GOODS_DESTROYED)
+
+  private def validDmsNotificationStates =
+    if (appConfig.isSeizedAndDestroyedEnabled) dmsNotificationStates ++ seizedAndDestroyedStates else dmsNotificationStates
 
   def execute(actionId: String): Future[Unit] =
     notificationRepository.findAll("actionId", actionId).map { notifications =>
