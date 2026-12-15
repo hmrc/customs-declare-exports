@@ -33,6 +33,10 @@ lazy val commonSettings = List(
   )
 )
 
+dependencyOverrides ++= Seq(
+  "com.rabbitmq" % "amqp-client" % "5.38.0"
+)
+
 lazy val scalacFlags = List(
   "-deprecation",                                // warn about use of deprecated APIs
   "-encoding", "UTF-8",                          // source files are in UTF-8
