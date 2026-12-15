@@ -2,7 +2,7 @@ import sbt._
 
 object Dependencies {
 
-  private val bootstrapPlayVersion = "10.9.0"
+  private val bootstrapPlayVersion = "10.10.0"
   private val hmrcMongoVersion = "2.14.0"
   private val flexmark = "flexmark-all"
 
@@ -10,7 +10,7 @@ object Dependencies {
     "uk.gov.hmrc"            %% "bootstrap-backend-play-30"          % bootstrapPlayVersion,
     "uk.gov.hmrc.mongo"      %% "hmrc-mongo-work-item-repo-play-30"  % hmrcMongoVersion,
     "uk.gov.hmrc"            %% "wco-dec"                            % "0.43.0",
-    "commons-codec"          %  "commons-codec"                      % "1.22.1",
+    "commons-codec"          %  "commons-codec"                      % "1.23.0",
     "org.glassfish.jaxb"     %  "jaxb-runtime"                       % "4.0.9",
   )
 
