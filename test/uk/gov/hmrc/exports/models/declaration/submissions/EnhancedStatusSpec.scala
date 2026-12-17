@@ -39,6 +39,8 @@ class EnhancedStatusSpec extends UnitSpec {
       enhancedStatus(genNotification(SubmissionStatus.CUSTOMS_POSITION_GRANTED)) mustBe CUSTOMS_POSITION_GRANTED
       enhancedStatus(genNotification(SubmissionStatus.DECLARATION_HANDLED_EXTERNALLY)) mustBe DECLARATION_HANDLED_EXTERNALLY
       enhancedStatus(genNotification(SubmissionStatus.GOODS_HAVE_EXITED_THE_COMMUNITY)) mustBe GOODS_HAVE_EXITED
+      enhancedStatus(genNotification(SubmissionStatus.GOODS_SEIZED)) mustBe GOODS_SEIZED
+      enhancedStatus(genNotification(SubmissionStatus.GOODS_DESTROYED)) mustBe GOODS_DESTROYED
       enhancedStatus(genNotification(SubmissionStatus.PENDING)) mustBe PENDING
       enhancedStatus(genNotification(SubmissionStatus.QUERY_NOTIFICATION_MESSAGE)) mustBe QUERY_NOTIFICATION_MESSAGE
       enhancedStatus(genNotification(SubmissionStatus.RECEIVED)) mustBe RECEIVED
@@ -108,6 +110,7 @@ class EnhancedStatusSpec extends UnitSpec {
       fromStatusGroup(ActionRequiredStatuses) mustBe actionRequiredStatuses_text
       fromStatusGroup(CancelledStatuses) mustBe cancelledStatuses_text
       fromStatusGroup(RejectedStatuses) mustBe rejectedStatuses_text
+      fromStatusGroup(SeizedOrDestroyedStatuses) mustBe seizedOrDestroyedStatuses_text
       fromStatusGroup(SubmittedStatuses) mustBe submittedStatuses_text
     }
   }
@@ -118,6 +121,34 @@ class EnhancedStatusSpec extends UnitSpec {
       cancelledStatuses.forall(toStatusGroup(_) == CancelledStatuses)
       rejectedStatuses.forall(toStatusGroup(_) == RejectedStatuses)
       submittedStatuses.forall(toStatusGroup(_) == SubmittedStatuses)
+    }
+
+    "return SeizedOrDestroyedStatuses for GOODS_SEIZED and GOODS_DESTROYED" in {
+      toStatusGroup(GOODS_SEIZED) mustBe SeizedOrDestroyedStatuses
+      toStatusGroup(GOODS_DESTROYED) mustBe SeizedOrDestroyedStatuses
+    }
+  }
+
+  "EnhancedStatus.seizedOrDestroyedStatuses" should {
+    "contain only GOODS_SEIZED and GOODS_DESTROYED" in {
+      seizedOrDestroyedStatuses mustBe Set(GOODS_SEIZED, GOODS_DESTROYED)
+    }
+
+    "not be included in any other StatusGroup" in {
+      submittedStatuses.intersect(seizedOrDestroyedStatuses) mustBe empty
+      actionRequiredStatuses.intersect(seizedOrDestroyedStatuses) mustBe empty
+      cancelledStatuses.intersect(seizedOrDestroyedStatuses) mustBe empty
+      rejectedStatuses.intersect(seizedOrDestroyedStatuses) mustBe empty
+    }
+  }
+
+  "StatusGroup.toEnhancedStatus" should {
+    "return the seized or destroyed statuses for SeizedOrDestroyedStatuses" in {
+      StatusGroup.toEnhancedStatus(SeizedOrDestroyedStatuses) mustBe Set(GOODS_SEIZED, GOODS_DESTROYED)
+    }
+
+    "be identified by 'seized' in the groups query parameter" in {
+      StatusGroup.withName("seized") mustBe SeizedOrDestroyedStatuses
     }
   }
 

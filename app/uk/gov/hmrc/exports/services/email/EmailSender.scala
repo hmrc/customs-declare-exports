@@ -63,10 +63,13 @@ class EmailSender @Inject() (
   private def sendEmail(sendEmailDetails: SendEmailDetails, status: SubmissionStatus, eori: String, email: Email)(
     implicit ec: ExecutionContext
   ): Future[SendEmailResult] = {
-    val emailParameters = EmailParameters(Map(EmailParameter.MRN -> sendEmailDetails.mrn))
+    val emailParameters =
+      EmailParameters(Map[EmailParameter, String](EmailParameter.MRN -> sendEmailDetails.mrn) ++ notificationStatusParameter(status))
     val templateId: TemplateId = status match {
       case SubmissionStatus.ADDITIONAL_DOCUMENTS_REQUIRED => TemplateId.DMSDOC_NOTIFICATION
       case SubmissionStatus.DETAINED                      => TemplateId.DMSDET_NOTIFICATION
+      case SubmissionStatus.GOODS_SEIZED                  => TemplateId.SEZDTY_NOTIFICATION
+      case SubmissionStatus.GOODS_DESTROYED               => TemplateId.SEZDTY_NOTIFICATION
     }
     val sendEmailRequest = SendEmailRequest(List(email.address), templateId, emailParameters)
 
@@ -77,6 +80,13 @@ class EmailSender @Inject() (
         case Success(InternalEmailServiceError(message)) => logSendEmailError("Email service error", status, message, eori, sendEmailDetails.mrn)
       }
   }
+
+  private def notificationStatusParameter(status: SubmissionStatus): Map[EmailParameter, String] =
+    status match {
+      case SubmissionStatus.GOODS_SEIZED    => Map(EmailParameter.NOTIFICATION_STATUS -> "seized")
+      case SubmissionStatus.GOODS_DESTROYED => Map(EmailParameter.NOTIFICATION_STATUS -> "destroyed")
+      case _                                => Map.empty
+    }
 
   private def logSendEmailError(error: String, status: SubmissionStatus, message: String, eori: String, mrn: String): Unit =
     logger.warn(s"$error for eori($eori) and mrn($mrn) while sending a ${status.toString} notification email, error was $message")

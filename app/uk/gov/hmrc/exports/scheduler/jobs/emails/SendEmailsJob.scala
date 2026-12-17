@@ -69,7 +69,12 @@ class SendEmailsJob @Inject() (
 
   private def process(now: Instant): Future[Unit] = {
     val failedBefore = Duration.ofMillis(appConfig.consideredFailedBeforeWorkItem.toMillis)
-    val validEmailStatuses = Set(Option(SubmissionStatus.ADDITIONAL_DOCUMENTS_REQUIRED), Option(SubmissionStatus.DETAINED))
+    val validEmailStatuses = Set(
+      Option(SubmissionStatus.ADDITIONAL_DOCUMENTS_REQUIRED),
+      Option(SubmissionStatus.DETAINED),
+      Option(SubmissionStatus.GOODS_SEIZED),
+      Option(SubmissionStatus.GOODS_DESTROYED)
+    )
 
     sendEmailWorkItemRepository.pullOutstanding(failedBefore = now.minus(failedBefore), availableBefore = now).flatMap {
       case None => Future.successful(())

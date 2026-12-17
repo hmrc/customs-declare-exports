@@ -214,6 +214,32 @@ class SendEmailsJobSpec extends UnitSpec {
             verify(sendEmailWorkItemRepository, times(2)).pullOutstanding(any[Instant], any[Instant])
           }
 
+          List(SubmissionStatus.GOODS_SEIZED, SubmissionStatus.GOODS_DESTROYED).foreach { seizedOrDestroyed =>
+            def prepareTestScenarioForSeizedOrDestroyed(): Unit = {
+              whenThereIsWorkItemAvailable()
+              when(emailSender.sendEmailForDmsNotification(any[SendEmailDetails], any[SubmissionStatus])(any[ExecutionContext]))
+                .thenReturn(Future.successful(EmailAccepted))
+
+              when(sendEmailWorkItemRepository.complete(any[ObjectId], any[ResultStatus]))
+                .thenReturn(Future.successful(true))
+
+              when(emailCancellationValidator.getValidatedNotificationStatus(any[SendEmailDetails])(any))
+                .thenReturn(Future.successful(Some(seizedOrDestroyed)))
+            }
+
+            s"call EmailSender with $seizedOrDestroyed" in {
+              prepareTestScenarioForSeizedOrDestroyed()
+              sendEmailsJob.execute().futureValue
+              verify(emailSender).sendEmailForDmsNotification(eqTo(testWorkItem.item), eqTo(seizedOrDestroyed))(any[ExecutionContext])
+            }
+
+            s"call SendEmailWorkItemRepository to complete the WorkItem for $seizedOrDestroyed" in {
+              prepareTestScenarioForSeizedOrDestroyed()
+              sendEmailsJob.execute().futureValue
+              verify(sendEmailWorkItemRepository).complete(eqTo(testWorkItem.id), eqTo(Succeeded))
+            }
+          }
+
         }
 
         "EmailSender returns BadEmailRequest" should {

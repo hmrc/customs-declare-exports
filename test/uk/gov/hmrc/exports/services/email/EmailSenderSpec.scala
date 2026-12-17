@@ -30,7 +30,7 @@ import uk.gov.hmrc.exports.repositories.SubmissionRepository
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 import org.mockito.Mockito.*
-import uk.gov.hmrc.exports.models.declaration.submissions.SubmissionStatus.ADDITIONAL_DOCUMENTS_REQUIRED
+import uk.gov.hmrc.exports.models.declaration.submissions.SubmissionStatus.{ADDITIONAL_DOCUMENTS_REQUIRED, DETAINED, GOODS_DESTROYED, GOODS_SEIZED}
 
 class EmailSenderSpec extends UnitSpec {
 
@@ -103,6 +103,42 @@ class EmailSenderSpec extends UnitSpec {
           EmailParameters(Map(EmailParameter.MRN -> testNotification.details.mrn))
         )
         verify(emailConnector).sendEmail(eqTo(expectedSendEmailRequest))(any())
+      }
+    }
+
+    "the notification is a DMSDET" should {
+      "call EmailConnector with the 'dmsdet_notification' template and the MRN only" in {
+        when(submissionRepository.findOne(any[String], any[String])).thenReturn(Future.successful(Some(testSubmission)))
+        when(customsDataStoreConnector.getEmailAddress(anyString())(any())).thenReturn(Future.successful(Some(testVerifiedEmailAddress)))
+        when(emailConnector.sendEmail(any[SendEmailRequest])(any())).thenReturn(Future.successful(EmailAccepted))
+
+        emailSender.sendEmailForDmsNotification(sendEmailDetails, DETAINED).futureValue mustBe EmailAccepted
+
+        val expectedSendEmailRequest = SendEmailRequest(
+          List(testVerifiedEmailAddress.address),
+          TemplateId.DMSDET_NOTIFICATION,
+          EmailParameters(Map(EmailParameter.MRN -> sendEmailDetails.mrn))
+        )
+        verify(emailConnector).sendEmail(eqTo(expectedSendEmailRequest))(any())
+      }
+    }
+
+    List(GOODS_SEIZED -> "seized", GOODS_DESTROYED -> "destroyed").foreach { case (status, notificationStatus) =>
+      s"the notification status is $status" should {
+        s"call EmailConnector with the 'sezdty_notification' template and notificationStatus '$notificationStatus'" in {
+          when(submissionRepository.findOne(any[String], any[String])).thenReturn(Future.successful(Some(testSubmission)))
+          when(customsDataStoreConnector.getEmailAddress(anyString())(any())).thenReturn(Future.successful(Some(testVerifiedEmailAddress)))
+          when(emailConnector.sendEmail(any[SendEmailRequest])(any())).thenReturn(Future.successful(EmailAccepted))
+
+          emailSender.sendEmailForDmsNotification(sendEmailDetails, status).futureValue mustBe EmailAccepted
+
+          val expectedSendEmailRequest = SendEmailRequest(
+            List(testVerifiedEmailAddress.address),
+            TemplateId.SEZDTY_NOTIFICATION,
+            EmailParameters(Map(EmailParameter.MRN -> sendEmailDetails.mrn, EmailParameter.NOTIFICATION_STATUS -> notificationStatus))
+          )
+          verify(emailConnector).sendEmail(eqTo(expectedSendEmailRequest))(any())
+        }
       }
     }
 

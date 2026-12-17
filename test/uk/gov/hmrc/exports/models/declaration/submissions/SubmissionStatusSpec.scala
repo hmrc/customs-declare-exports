@@ -40,6 +40,8 @@ class SubmissionStatusSpec extends UnitSpec {
       retrieve("16") must be(SubmissionStatus.GOODS_HAVE_EXITED_THE_COMMUNITY)
       retrieve("17") must be(SubmissionStatus.DECLARATION_HANDLED_EXTERNALLY)
       retrieve("18") must be(SubmissionStatus.AWAITING_EXIT_RESULTS)
+      retrieve("19") must be(SubmissionStatus.GOODS_SEIZED)
+      retrieve("20") must be(SubmissionStatus.GOODS_DESTROYED)
       retrieve("UnknownStatus") must be(SubmissionStatus.UNKNOWN)
       retrieve("WrongStatus") must be(SubmissionStatus.UNKNOWN)
       retrieve("11", Some("39")) must be(SubmissionStatus.CUSTOMS_POSITION_GRANTED)

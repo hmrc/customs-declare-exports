@@ -24,4 +24,5 @@ object EmailParameter {
   implicit val writes: Writes[EmailParameter] = Writes(parameter => JsString(parameter.id))
 
   case object MRN extends EmailParameter("mrn")
+  case object NOTIFICATION_STATUS extends EmailParameter("notificationStatus")
 }

@@ -106,6 +106,8 @@ class AppConfig @Inject() (val configuration: Configuration, servicesConfig: Ser
 
   // Features
   lazy val isOptionalFieldsEnabled: Boolean = servicesConfig.getBoolean("features.optionalFields")
+
+  lazy val isSeizedAndDestroyedEnabled: Boolean = servicesConfig.getBoolean("features.seizedAndDestroyed")
 }
 
 object AppConfig {
