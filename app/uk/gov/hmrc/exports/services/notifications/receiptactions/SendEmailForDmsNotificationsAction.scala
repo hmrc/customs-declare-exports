@@ -39,16 +39,14 @@ class SendEmailForDmsNotificationsAction @Inject() (
     if (appConfig.isSeizedAndDestroyedEnabled) dmsNotificationStates ++ seizedAndDestroyedStates else dmsNotificationStates
 
   def execute(actionId: String): Future[Unit] =
-    notificationRepository.findAll("actionId", actionId).map { notifications =>
-      notifications.map { notification =>
-        if (validDmsNotificationStates.contains(notification.details.status)) {
+    notificationRepository.findAll("actionId", actionId).flatMap { notifications =>
+      Future
+        .traverse(notifications.filter(notification => validDmsNotificationStates.contains(notification.details.status))) { notification =>
           val sendEmailDetails =
             SendEmailDetails(notificationId = notification._id, actionId = notification.actionId, mrn = notification.details.mrn)
           sendEmailWorkItemRepository.pushNew(sendEmailDetails)
-        } else {
-          Future.successful((): Unit)
         }
-      }
+        .map(_ => ())
     }
 
 }
