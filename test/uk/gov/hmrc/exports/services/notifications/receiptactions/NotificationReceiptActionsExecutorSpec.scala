@@ -23,7 +23,7 @@ import uk.gov.hmrc.exports.base.UnitSpec
 import uk.gov.hmrc.exports.models.declaration.notifications.UnparsedNotification
 import org.mockito.ArgumentMatchers.eq as eqTo
 import scala.concurrent.ExecutionContext.Implicits.global
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import org.mockito.Mockito._
 
 class NotificationReceiptActionsExecutorSpec extends UnitSpec {
@@ -57,6 +57,37 @@ class NotificationReceiptActionsExecutorSpec extends UnitSpec {
         val inOrder = Mockito.inOrder(parseAndSaveAction, sendEmailForDmsDocAction)
         inOrder.verify(parseAndSaveAction).execute(eqTo(notificationUnparsed))
         inOrder.verify(sendEmailForDmsDocAction).execute(eqTo(notificationUnparsed.actionId))
+      }
+    }
+
+    "email queuing has not completed" should {
+
+      "wait before reporting successful processing" in {
+        val queued = Promise[Unit]()
+        val started = Promise[Unit]()
+        when(parseAndSaveAction.execute(any[UnparsedNotification])).thenReturn(Future.successful(()))
+        when(sendEmailForDmsDocAction.execute(any[String])).thenAnswer { (_: org.mockito.invocation.InvocationOnMock) =>
+          started.success(())
+          queued.future
+        }
+
+        val result = notificationReceiptActionsExecutor.executeActions(notificationUnparsed)
+        started.future.futureValue
+        result.isCompleted mustBe false
+
+        queued.success(())
+        result.futureValue mustBe unit
+      }
+    }
+
+    "email queuing returns a failed Future" should {
+
+      "propagate the failure to the notification runner" in {
+        val exception = new RuntimeException("Email queue insertion failed")
+        when(parseAndSaveAction.execute(any[UnparsedNotification])).thenReturn(Future.successful(()))
+        when(sendEmailForDmsDocAction.execute(any[String])).thenReturn(Future.failed(exception))
+
+        notificationReceiptActionsExecutor.executeActions(notificationUnparsed).failed.futureValue mustBe exception
       }
     }
 
